@@ -17,11 +17,16 @@ Agenda pessoal de rotina e eventos: dia, semana e mês. Funciona no celular e no
 - Categorias editáveis (nome, emoji, cor).
 - Tema claro, escuro ou automático.
 
-## Ainda falta
+- **Arrastar**: segure e arraste para mudar a ordem do dia ou soltar em outro dia (Dia, Semana no computador e eventos no Mês).
+- Trocar senha e sair de todos os aparelhos.
 
-- Arrastar para reordenar ou mover para outro dia.
-- Deploy (Vercel + Neon).
+Arquitetura, segurança e escalabilidade: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
+## Próximos passos
+
+- Colocar no ar (Vercel + Neon), como no passo a passo abaixo.
 - MCP e integração com o Google Agenda.
+- Notificações.
 
 ## Stack
 
@@ -57,3 +62,17 @@ Os testes da API usam um banco `lampada_test`:
 ```bash
 npm test
 ```
+
+## Colocar no ar (Vercel + Neon, grátis)
+
+1. **Banco:** crie um projeto em neon.tech e copie a connection string **pooled** (com `-pooler` e `?sslmode=require`).
+2. **Tabelas:** rode as migrações uma vez, apontando para o Neon:
+   ```bash
+   DATABASE_URL="postgres://...neon.tech/...?sslmode=require" JWT_SECRET="$(openssl rand -base64 48)" npm run db:migrate -w server
+   ```
+3. **Vercel:** importe o repositório em vercel.com, sem mudar nada no build (o `vercel.json` já configura).
+4. **Variáveis de ambiente** (Settings → Environment Variables):
+   - `DATABASE_URL`: a URL pooled do Neon.
+   - `JWT_SECRET`: gere com `openssl rand -base64 48` (32+ caracteres).
+   - `NODE_ENV`: `production`.
+5. Faça o deploy. Cada push na `main` publica de novo.

@@ -3,8 +3,8 @@ import { z } from "zod";
 // Lê e valida as variáveis de ambiente uma vez. Se faltar algo, o servidor nem sobe.
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  DATABASE_URL: z.string().min(1, "DATABASE_URL não configurado"),
-  JWT_SECRET: z.string().min(16, "JWT_SECRET muito curto"),
+  DATABASE_URL: z.string({ error: "não configurado" }).min(1, "não configurado"),
+  JWT_SECRET: z.string({ error: "não configurado" }).min(16, "muito curto (mínimo 16)"),
   PORT: z.coerce.number().int().default(3001),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
   BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),

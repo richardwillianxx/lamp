@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 /** Cabeçalhos de segurança (API não serve HTML, então a política é a mais fechada). */
 export const securityHeaders = helmet({
