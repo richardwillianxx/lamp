@@ -1,0 +1,41 @@
+import type { UserRepository } from "../../application/ports.js";
+import type { Theme, User } from "../../domain/user.js";
+import type { Executor } from "../db/pool.js";
+
+const PUBLIC = "id, name, email, theme";
+
+export class PgUserRepository implements UserRepository {
+  constructor(private readonly db: Executor) {}
+
+  async findById(id: number) {
+    return (await this.db.query<User>(`SELECT ${PUBLIC} FROM users WHERE id = $1`, [id])).rows[0] ?? null;
+  }
+  async findCredentialsByEmail(email: string) {
+    const { rows } = await this.db.query(
+      `SELECT id, email, password_hash AS "passwordHash", session_version AS "sessionVersion" FROM users WHERE email = $1`, [email]);
+    return rows[0] ?? null;
+  }
+  async findCredentialsById(id: number) {
+    const { rows } = await this.db.query(
+      `SELECT id, password_hash AS "passwordHash", session_version AS "sessionVersion" FROM users WHERE id = $1`, [id]);
+    return rows[0] ?? null;
+  }
+  async emailExists(email: string) {
+    return (await this.db.query("SELECT 1 FROM users WHERE email = $1", [email])).rows.length > 0;
+  }
+  async create(d: { name: string; email: string; passwordHash: string }) {
+    const { rows } = await this.db.query<User>(
+      `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING ${PUBLIC}`, [d.name, d.email, d.passwordHash]);
+    return rows[0];
+  }
+  async updateTheme(id: number, theme: Theme) {
+    return (await this.db.query<User>(`UPDATE users SET theme = $2 WHERE id = $1 RETURNING ${PUBLIC}`, [id, theme])).rows[0];
+  }
+  async updatePassword(id: number, passwordHash: string) {
+    await this.db.query("UPDATE users SET password_hash = $2 WHERE id = $1", [id, passwordHash]);
+  }
+  async bumpSessionVersion(id: number) {
+    const { rows } = await this.db.query("UPDATE users SET session_version = session_version + 1 WHERE id = $1 RETURNING session_version AS v", [id]);
+    return rows[0].v as number;
+  }
+}

@@ -1,4 +1,13 @@
-export const DEFAULT_CATEGORIES = [
+export interface Category {
+  id: number;
+  name: string;
+  color: string;
+  icon: string;
+  position: number;
+}
+export type CategoryDraft = Pick<Category, "name" | "color" | "icon">;
+
+export const DEFAULT_CATEGORIES: CategoryDraft[] = [
   { name: "Espiritual", color: "#9C8CFF", icon: "✝" },
   { name: "Leitura", color: "#5CC8B8", icon: "📖" },
   { name: "Trabalho", color: "#5B9BFF", icon: "💼" },

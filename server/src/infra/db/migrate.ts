@@ -1,12 +1,12 @@
-import "dotenv/config";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pool } from "./db.js";
+import type pg from "pg";
 
-const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
+const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "migrations");
 
-export async function migrate() {
+/** Aplica os arquivos .sql de migrations/ que ainda não rodaram, cada um numa transação. */
+export async function migrate(pool: pg.Pool, log = console.log) {
   await pool.query("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, run_at TIMESTAMPTZ DEFAULT now())");
   const done = new Set((await pool.query("SELECT name FROM schema_migrations")).rows.map((r) => r.name));
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
@@ -17,7 +17,7 @@ export async function migrate() {
       await client.query(readFileSync(join(dir, file), "utf8"));
       await client.query("INSERT INTO schema_migrations(name) VALUES ($1)", [file]);
       await client.query("COMMIT");
-      console.log("migração aplicada:", file);
+      log("migração aplicada: " + file);
     } catch (e) {
       await client.query("ROLLBACK");
       throw e;
@@ -25,8 +25,4 @@ export async function migrate() {
       client.release();
     }
   }
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  migrate().then(() => pool.end()).catch((e) => { console.error(e); process.exit(1); });
 }
