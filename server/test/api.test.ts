@@ -18,7 +18,7 @@ const agent = request.agent(app);
 
 describe("conta", () => {
   it("cria conta, já logado, com categorias padrão", async () => {
-    const r = await agent.post("/api/auth/register").send({ name: "Teste", email: "Teste@Email.com", password: "senha1234" });
+    const r = await agent.post("/api/auth/register").send({ name: "Teste", email: "Teste@Email.com", pin: "123456" });
     expect(r.status).toBe(201);
     expect(r.body.user.email).toBe("teste@email.com");
     const c = await agent.get("/api/categories");
@@ -26,19 +26,31 @@ describe("conta", () => {
   });
 
   it("não deixa repetir e-mail", async () => {
-    const r = await request(app).post("/api/auth/register").send({ name: "X", email: "teste@email.com", password: "senha1234" });
+    const r = await request(app).post("/api/auth/register").send({ name: "X", email: "teste@email.com", pin: "123456" });
     expect(r.status).toBe(409);
   });
 
-  it("valida senha curta", async () => {
-    const r = await request(app).post("/api/auth/register").send({ name: "X", email: "x@x.com", password: "123" });
-    expect(r.status).toBe(400);
-    expect(r.body.error).toMatch(/8 caracteres/);
+  it("PIN precisa ter 6 números", async () => {
+    for (const pin of ["123", "1234567", "abcdef", "12345a"]) {
+      const r = await request(app).post("/api/auth/register").send({ name: "X", email: "x@x.com", pin });
+      expect(r.status).toBe(400);
+      expect(r.body.error).toMatch(/6 números/);
+    }
+  });
+
+  it("bloqueia a conta depois de 5 PINs errados", async () => {
+    await request(app).post("/api/auth/register").send({ name: "B", email: "bloq@email.com", pin: "111111" });
+    for (let i = 0; i < 5; i++) {
+      expect((await request(app).post("/api/auth/login").send({ email: "bloq@email.com", pin: "999999" })).status).toBe(401);
+    }
+    const r = await request(app).post("/api/auth/login").send({ email: "bloq@email.com", pin: "111111" });
+    expect(r.status).toBe(422);
+    expect(r.body.error).toMatch(/Tente de novo/);
   });
 
   it("login errado e certo", async () => {
-    expect((await request(app).post("/api/auth/login").send({ email: "teste@email.com", password: "errada123" })).status).toBe(401);
-    expect((await request(app).post("/api/auth/login").send({ email: "teste@email.com", password: "senha1234" })).status).toBe(200);
+    expect((await request(app).post("/api/auth/login").send({ email: "teste@email.com", pin: "000000" })).status).toBe(401);
+    expect((await request(app).post("/api/auth/login").send({ email: "teste@email.com", pin: "123456" })).status).toBe(200);
   });
 
   it("bloqueia rotas sem login", async () => {
@@ -97,7 +109,7 @@ describe("agenda", () => {
 
   it("outro usuário não vê nem mexe", async () => {
     const other = request.agent(app);
-    await other.post("/api/auth/register").send({ name: "Outro", email: "outro@email.com", password: "senha1234" });
+    await other.post("/api/auth/register").send({ name: "Outro", email: "outro@email.com", pin: "123456" });
     expect((await other.get("/api/activities")).body.activities).toHaveLength(0);
     expect((await other.patch(`/api/activities/${violino}`).send({ title: "hack" })).status).toBe(404);
     expect((await other.delete(`/api/activities/${violino}`).set("X-Requested-With", "lampada")).status).toBe(404);
@@ -112,7 +124,7 @@ describe("arrastar (mover e reordenar)", () => {
     (await a.get(`/api/activities/agenda?from=${d}&to=${d}`)).body.days[0].items.map((i: any) => `${i.startTime} ${i.title}`);
 
   it("prepara o dia", async () => {
-    await a.post("/api/auth/register").send({ name: "Drag", email: "drag@email.com", password: "senha1234" });
+    await a.post("/api/auth/register").send({ name: "Drag", email: "drag@email.com", pin: "123456" });
     for (const [t, s, e, wd] of [["Bíblia", "06:30", "07:00", [0]], ["Café", "07:00", "07:30", [0, 1, 2]], ["Treino", "08:00", "09:00", [0]]] as const) {
       ids[t] = (await a.post("/api/activities").send({ title: t, startTime: s, endTime: e, kind: "routine", weekdays: wd })).body.activity.id;
     }
@@ -152,7 +164,7 @@ describe("segurança", () => {
   });
 
   it("cookie de sessão é httpOnly e SameSite", async () => {
-    const r = await request(app).post("/api/auth/login").send({ email: "teste@email.com", password: "senha1234" });
+    const r = await request(app).post("/api/auth/login").send({ email: "teste@email.com", pin: "123456" });
     expect(r.headers["set-cookie"][0]).toMatch(/HttpOnly/);
     expect(r.headers["set-cookie"][0]).toMatch(/SameSite=Lax/);
   });
@@ -165,20 +177,20 @@ describe("segurança", () => {
   it("sair de todos os aparelhos derruba as outras sessões", async () => {
     const pc = request.agent(app);
     const cel = request.agent(app);
-    await pc.post("/api/auth/register").send({ name: "S", email: "s@email.com", password: "senha1234" });
-    await cel.post("/api/auth/login").send({ email: "s@email.com", password: "senha1234" });
+    await pc.post("/api/auth/register").send({ name: "S", email: "s@email.com", pin: "123456" });
+    await cel.post("/api/auth/login").send({ email: "s@email.com", pin: "123456" });
     expect((await cel.get("/api/auth/me")).status).toBe(200);
     await pc.post("/api/auth/logout-all").set("X-Requested-With", "lampada");
     expect((await cel.get("/api/auth/me")).status).toBe(401);
   });
 
-  it("trocar senha mantém este aparelho e exige a senha atual", async () => {
+  it("trocar PIN mantém este aparelho e exige o PIN atual", async () => {
     const u = request.agent(app);
-    await u.post("/api/auth/register").send({ name: "P", email: "p@email.com", password: "senha1234" });
-    expect((await u.post("/api/auth/password").send({ current: "errada123", next: "novasenha1" })).status).toBe(400);
-    expect((await u.post("/api/auth/password").send({ current: "senha1234", next: "novasenha1" })).status).toBe(200);
+    await u.post("/api/auth/register").send({ name: "P", email: "p@email.com", pin: "123456" });
+    expect((await u.post("/api/auth/pin").send({ current: "000000", next: "654321" })).status).toBe(400);
+    expect((await u.post("/api/auth/pin").send({ current: "123456", next: "654321" })).status).toBe(200);
     expect((await u.get("/api/auth/me")).status).toBe(200);
-    expect((await request(app).post("/api/auth/login").send({ email: "p@email.com", password: "novasenha1" })).status).toBe(200);
+    expect((await request(app).post("/api/auth/login").send({ email: "p@email.com", pin: "654321" })).status).toBe(200);
   });
 
   it("resposta não tem cabeçalho que revela o servidor e tem os de segurança", async () => {

@@ -5,14 +5,24 @@ import { AuthService } from "../../src/application/services/AuthService.js";
 import { memoryUow, plainHasher } from "./memory.js";
 
 describe("serviços (sem banco, com repositórios em memória)", () => {
-  it("cadastro cria categorias padrão e login confere a senha", async () => {
+  it("cadastro cria categorias padrão e login confere o PIN", async () => {
     const uow = memoryUow();
     const auth = new AuthService(uow, plainHasher);
-    const { user } = await auth.register({ name: "A", email: "A@x.com", password: "12345678" });
+    const { user } = await auth.register({ name: "A", email: "A@x.com", pin: "123456" });
     expect(user.email).toBe("a@x.com");
     expect((await uow.repos.categories.list(user.id)).length).toBe(8);
-    await expect(auth.login("a@x.com", "errada00")).rejects.toThrow(/incorretos/);
-    expect((await auth.login("a@x.com", "12345678")).user.id).toBe(user.id);
+    await expect(auth.login("a@x.com", "000000")).rejects.toThrow(/incorretos/);
+    expect((await auth.login("a@x.com", "123456")).user.id).toBe(user.id);
+  });
+
+  it("bloqueio expira com o tempo (relógio injetado)", async () => {
+    let now = new Date("2027-01-01T10:00:00Z");
+    const auth = new AuthService(memoryUow(), plainHasher, () => now);
+    await auth.register({ name: "A", email: "a@x.com", pin: "123456" });
+    for (let i = 0; i < 5; i++) await expect(auth.login("a@x.com", "000000")).rejects.toThrow();
+    await expect(auth.login("a@x.com", "123456")).rejects.toThrow(/15 min/);
+    now = new Date("2027-01-01T10:16:00Z");
+    expect((await auth.login("a@x.com", "123456")).user.email).toBe("a@x.com");
   });
 
   it("reordenar uma rotina compartilhada leva o status junto para a cópia", async () => {

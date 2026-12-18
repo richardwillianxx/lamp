@@ -18,10 +18,16 @@ export function memoryUow(): UnitOfWork {
       findCredentialsByEmail: async (e) => users.find((x) => x.email === e) ?? null,
       findCredentialsById: async (id) => users.find((x) => x.id === id) ?? null,
       emailExists: async (e) => users.some((x) => x.email === e),
-      create: async (d) => { const u = { id: seq++, ...d, theme: "system", sessionVersion: 0 }; users.push(u); return { id: u.id, name: u.name, email: u.email, theme: "system" as const }; },
+      create: async (d) => { const u = { id: seq++, ...d, theme: "system", sessionVersion: 0, failedAttempts: 0, lockedUntil: null as Date | null }; users.push(u); return { id: u.id, name: u.name, email: u.email, theme: "system" as const }; },
       updateTheme: async (id, theme) => { const u = users.find((x) => x.id === id); u.theme = theme; return { id, name: u.name, email: u.email, theme }; },
       updatePassword: async (id, h) => { users.find((x) => x.id === id).passwordHash = h; },
       bumpSessionVersion: async (id) => ++users.find((x) => x.id === id).sessionVersion,
+      registerFailedLogin: async (id, max, until) => {
+        const u = users.find((x) => x.id === id);
+        u.failedAttempts++;
+        if (u.failedAttempts >= max) { u.failedAttempts = 0; u.lockedUntil = until; }
+      },
+      resetFailedLogins: async (id) => { const u = users.find((x) => x.id === id); u.failedAttempts = 0; u.lockedUntil = null; },
     },
     categories: {
       list: async (u) => cats.filter((c) => c.userId === u).map(strip),

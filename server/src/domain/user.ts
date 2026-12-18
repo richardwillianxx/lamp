@@ -12,6 +12,14 @@ export interface UserCredentials {
   id: number;
   passwordHash: string;
   sessionVersion: number;
+  failedAttempts: number;
+  lockedUntil: Date | null;
 }
 
-export const MIN_PASSWORD = 8;
+/** O acesso é por PIN de 6 números. */
+export const PIN_RE = /^\d{6}$/;
+export const isValidPin = (p: string) => PIN_RE.test(p);
+
+/** Depois de MAX_FAILED_ATTEMPTS PINs errados, a conta fica bloqueada por LOCK_MINUTES. */
+export const MAX_FAILED_ATTEMPTS = 5;
+export const LOCK_MINUTES = 15;

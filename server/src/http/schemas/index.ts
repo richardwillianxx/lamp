@@ -11,17 +11,17 @@ export const weekdays = z.array(weekday).max(7);
 export const registerSchema = z.object({
   name: z.string().trim().min(1, "Informe seu nome").max(80),
   email: z.string().trim().toLowerCase().email("E-mail inválido").max(200),
-  password: z.string().max(200),
+  pin: z.string().max(20),
 });
-export const loginSchema = z.object({ email: z.string().max(200), password: z.string().max(200) });
+export const loginSchema = z.object({ email: z.string().max(200), pin: z.string().max(200) });
 export const themeSchema = z.object({ theme: z.enum(["light", "dark", "system"]) });
-export const passwordSchema = z.object({ current: z.string().max(200), next: z.string().max(200) });
+export const pinSchema = z.object({ current: z.string().max(200), next: z.string().max(20) });
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida");
 export const categorySchema = z.object({
   name: z.string().trim().min(1, "Dê um nome").max(40),
   color,
-  icon: z.string().trim().min(1).max(8).default("•"),
+  icon: z.string().trim().min(1).max(32).default("tag"),
 });
 export const categoryPatchSchema = categorySchema.partial();
 

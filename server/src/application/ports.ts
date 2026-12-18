@@ -14,6 +14,9 @@ export interface UserRepository {
   updateTheme(id: number, theme: Theme): Promise<User>;
   updatePassword(id: number, passwordHash: string): Promise<void>;
   bumpSessionVersion(id: number): Promise<number>;
+  /** Conta um PIN errado; bloqueia até lockUntil quando chegar no limite. */
+  registerFailedLogin(id: number, maxAttempts: number, lockUntil: Date): Promise<void>;
+  resetFailedLogins(id: number): Promise<void>;
 }
 
 export interface CategoryRepository {
@@ -63,6 +66,9 @@ export interface UnitOfWork {
   readonly repos: Repositories;
   transaction<T>(work: (repos: Repositories) => Promise<T>): Promise<T>;
 }
+
+/** Relógio injetável (testes controlam o tempo). */
+export type Clock = () => Date;
 
 export interface PasswordHasher {
   hash(plain: string): Promise<string>;
