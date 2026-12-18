@@ -1,0 +1,9 @@
+{
+  "name": "Lâmpada",
+  "short_name": "Lâmpada",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0E1530",
+  "theme_color": "#0E1530",
+  "icons": [{ "src": "/lanterna.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
