@@ -5,6 +5,7 @@ export interface User {
   name: string;
   email: string;
   theme: Theme;
+  createdAt: string;
 }
 
 /** Só a camada de aplicação vê o hash e a versão da sessão; nunca vão para a resposta HTTP. */

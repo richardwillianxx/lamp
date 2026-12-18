@@ -11,7 +11,7 @@ export interface UserRepository {
   findCredentialsById(id: number): Promise<UserCredentials | null>;
   emailExists(email: string): Promise<boolean>;
   create(data: { name: string; email: string; passwordHash: string }): Promise<User>;
-  updateTheme(id: number, theme: Theme): Promise<User>;
+  updateProfile(id: number, patch: { name?: string; theme?: Theme }): Promise<User>;
   updatePassword(id: number, passwordHash: string): Promise<void>;
   bumpSessionVersion(id: number): Promise<number>;
   /** Conta um PIN errado; bloqueia até lockUntil quando chegar no limite. */

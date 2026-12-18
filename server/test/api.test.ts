@@ -53,6 +53,13 @@ describe("conta", () => {
     expect((await request(app).post("/api/auth/login").send({ email: "teste@email.com", pin: "123456" })).status).toBe(200);
   });
 
+  it("edita nome e tema do perfil", async () => {
+    const r = await agent.patch("/api/auth/me").send({ name: "Richard", theme: "dark" });
+    expect(r.body.user).toMatchObject({ name: "Richard", theme: "dark" });
+    expect(r.body.user.createdAt).toBeTruthy();
+    expect((await agent.patch("/api/auth/me").send({ name: "  " })).status).toBe(400);
+  });
+
   it("bloqueia rotas sem login", async () => {
     expect((await request(app).get("/api/activities")).status).toBe(401);
   });

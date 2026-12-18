@@ -14,7 +14,7 @@ export const registerSchema = z.object({
   pin: z.string().max(20),
 });
 export const loginSchema = z.object({ email: z.string().max(200), pin: z.string().max(200) });
-export const themeSchema = z.object({ theme: z.enum(["light", "dark", "system"]) });
+export const profileSchema = z.object({ name: z.string().trim().min(1, "Informe seu nome").max(80).optional(), theme: z.enum(["light", "dark", "system"]).optional() });
 export const pinSchema = z.object({ current: z.string().max(200), next: z.string().max(20) });
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida");

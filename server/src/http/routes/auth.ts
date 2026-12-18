@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { AuthService } from "../../application/services/AuthService.js";
 import type { SessionCookie } from "../session.js";
 import { userId } from "../middleware/auth.js";
-import { loginSchema, pinSchema, registerSchema, themeSchema } from "../schemas/index.js";
+import { loginSchema, pinSchema, profileSchema, registerSchema } from "../schemas/index.js";
 import type { RequestHandler } from "express";
 
 export function authRoutes(auth: AuthService, cookie: SessionCookie, guard: RequestHandler, limiter: RequestHandler) {
@@ -37,7 +37,7 @@ export function authRoutes(auth: AuthService, cookie: SessionCookie, guard: Requ
   });
 
   r.patch("/me", guard, async (req, res) => {
-    res.json({ user: await auth.setTheme(userId(req), themeSchema.parse(req.body).theme) });
+    res.json({ user: await auth.updateProfile(userId(req), profileSchema.parse(req.body)) });
   });
 
   r.post("/pin", guard, limiter, async (req, res) => {

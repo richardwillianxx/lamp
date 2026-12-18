@@ -57,8 +57,10 @@ export class AuthService {
     return user;
   }
 
-  setTheme(userId: number, theme: Theme) {
-    return this.uow.repos.users.updateTheme(userId, theme);
+  updateProfile(userId: number, patch: { name?: string; theme?: Theme }) {
+    const name = patch.name?.trim();
+    if (patch.name !== undefined && !name) throw invalid("Informe seu nome");
+    return this.uow.repos.users.updateProfile(userId, { name, theme: patch.theme });
   }
 
   async changePin(userId: number, current: string, next: string): Promise<Session> {
