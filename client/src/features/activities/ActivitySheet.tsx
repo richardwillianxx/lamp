@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { api, type ActivityInput } from "../api";
-import type { Activity, Category } from "../types";
-import { WEEKDAY_SHORT, weekdayOf } from "../dates";
-import { Sheet } from "../components/Sheet";
+import { activitiesApi, type ActivityInput } from "./activitiesApi";
+import type { Activity, Category } from "../../entities/types";
+import { WEEKDAY_SHORT, weekdayOf } from "../../shared/lib/dates";
+import { Sheet } from "../../shared/ui/Sheet";
 
 interface Props {
   activity: Activity | null; // null = nova
@@ -40,8 +40,8 @@ export function ActivitySheet({ activity, date, categories, onClose, onSaved }: 
       weekdays: kind === "routine" ? weekdays : [], eventDate: kind === "event" ? eventDate : null,
     };
     try {
-      if (activity && !asCopy) await api.updateActivity(activity.id, data);
-      else await api.createActivity(asCopy ? { ...data, title: `${title} (cópia)` } : data);
+      if (activity && !asCopy) await activitiesApi.update(activity.id, data);
+      else await activitiesApi.create(asCopy ? { ...data, title: `${title} (cópia)` } : data);
       onSaved();
     } catch (err) {
       setError((err as Error).message);
@@ -52,7 +52,7 @@ export function ActivitySheet({ activity, date, categories, onClose, onSaved }: 
 
   async function remove() {
     if (!activity || !confirm(`Apagar "${activity.title}"${activity.kind === "routine" ? " de todos os dias em que ela se repete" : ""}?`)) return;
-    await api.deleteActivity(activity.id);
+    await activitiesApi.remove(activity.id);
     onSaved();
   }
 

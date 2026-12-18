@@ -44,3 +44,7 @@ export function shortDate(s: string) {
   const d = fromDay(s);
   return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 }
+export function timeOf(min: number) {
+  const m = Math.max(0, Math.min(23 * 60 + 59, min));
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}

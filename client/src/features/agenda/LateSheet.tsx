@@ -1,6 +1,6 @@
-import type { Category, LateItem } from "../types";
-import { addDays, shortDate, today } from "../dates";
-import { Sheet } from "../components/Sheet";
+import type { Category, LateItem } from "../../entities/types";
+import { addDays, shortDate, today } from "../../shared/lib/dates";
+import { Sheet } from "../../shared/ui/Sheet";
 
 interface Props {
   items: LateItem[];

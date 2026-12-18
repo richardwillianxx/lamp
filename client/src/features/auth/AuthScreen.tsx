@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { api } from "../api";
-import type { User } from "../types";
-import { Lantern, VERSE, VERSE_REF } from "../components/Lantern";
+import { authApi } from "./authApi";
+import type { User } from "../../entities/types";
+import { Lantern, VERSE, VERSE_REF } from "../../shared/ui/Lantern";
 
-export function Auth({ onLogin }: { onLogin: (u: User) => void }) {
+export function AuthScreen({ onLogin }: { onLogin: (u: User) => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -19,7 +19,7 @@ export function Auth({ onLogin }: { onLogin: (u: User) => void }) {
     if (mode === "register" && password !== confirm) return setError("As senhas não são iguais");
     setBusy(true);
     try {
-      const { user } = mode === "login" ? await api.login(email, password) : await api.register(name, email, password);
+      const { user } = mode === "login" ? await authApi.login(email, password) : await authApi.register(name, email, password);
       onLogin(user);
     } catch (err) {
       setError((err as Error).message);

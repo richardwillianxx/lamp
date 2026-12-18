@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { api } from "../api";
-import { WEEKDAY_NAME, WEEKDAY_SHORT } from "../dates";
-import { Sheet } from "../components/Sheet";
+import { activitiesApi } from "./activitiesApi";
+import { WEEKDAY_NAME, WEEKDAY_SHORT } from "../../shared/lib/dates";
+import { Sheet } from "../../shared/ui/Sheet";
 
 export function CopyDaySheet({ from, onClose, onDone }: { from: number; onClose: () => void; onDone: (msg: string) => void }) {
   const [to, setTo] = useState<number[]>([]);
@@ -11,7 +11,7 @@ export function CopyDaySheet({ from, onClose, onDone }: { from: number; onClose:
   async function copy() {
     setError("");
     try {
-      const r = await api.copyDay(from, to, mode);
+      const r = await activitiesApi.copyDay(from, to, mode);
       onDone(`${r.copied} atividades copiadas`);
     } catch (e) {
       setError((e as Error).message);
