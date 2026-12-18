@@ -26,11 +26,11 @@ export function useSession() {
     setState({ status: "anonymous" });
   }, []);
 
-  const setTheme = useCallback(async (theme: Theme) => {
-    localStorage.setItem("lampada-theme", theme);
-    const r = await authApi.setTheme(theme);
+  const updateProfile = useCallback(async (p: { name?: string; theme?: Theme }) => {
+    if (p.theme) localStorage.setItem("lampada-theme", p.theme);
+    const r = await authApi.updateProfile(p);
     setState({ status: "signed-in", user: r.user });
   }, []);
 
-  return { state, signedIn, logout, logoutEverywhere, setTheme };
+  return { state, signedIn, logout, logoutEverywhere, updateProfile };
 }

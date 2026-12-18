@@ -66,7 +66,8 @@ client/src/
 │  ├─ agenda/      useAgenda, useCalendarNav, DayView, WeekView, MonthView, DayStrip, LateSheet
 │  ├─ activities/  activitiesApi, ActivitySheet, CopyDaySheet
 │  ├─ categories/  categoriesApi, useCategories, CategoryEditor
-│  └─ settings/    SettingsSheet, PasswordSheet, useTheme
+│  ├─ categories/  CategoriesPage, CategoryEditor
+│  └─ profile/     ProfilePage, PinModal
 └─ shared/
    ├─ api/http.ts  único cliente HTTP
    ├─ dnd/         arrastar e soltar genérico
@@ -78,9 +79,9 @@ Telas só desenham; a lógica fica em hooks. Cada funcionalidade tem sua API, se
 
 ## Segurança
 
-- Senha com bcrypt (custo 12). Login compara mesmo quando o e-mail não existe, para não revelar quais contas existem.
+- PIN de 6 dígitos com bcrypt (custo 12); 5 erros bloqueiam a conta por 15 min. Login compara mesmo quando o e-mail não existe, para não revelar quais contas existem.
 - Sessão em cookie **httpOnly**, **SameSite=Lax** e **Secure** em produção, com JWT HS256 de 30 dias.
-- **Versão da sessão**: "sair de todos os aparelhos" e "trocar senha" invalidam os outros logins na hora.
+- **Versão da sessão**: "sair de todos os aparelhos" e "trocar PIN" invalidam os outros logins na hora.
 - **CSRF**: toda escrita exige JSON ou o cabeçalho `X-Requested-With: lampada`.
 - **Força bruta**: 10 tentativas de login/cadastro a cada 15 min por IP; 300 requisições por minuto no geral.
 - **Isolamento**: toda consulta filtra por `user_id`; um teste confere que um usuário não vê nem mexe no do outro.

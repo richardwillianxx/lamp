@@ -1,7 +1,7 @@
 export type Theme = "light" | "dark" | "system";
 export type Status = "done" | "late" | null;
 
-export interface User { id: number; name: string; email: string; theme: Theme }
+export interface User { id: number; name: string; email: string; theme: Theme; createdAt: string }
 export interface Category { id: number; name: string; color: string; icon: string; position: number }
 export interface Activity {
   id: number;

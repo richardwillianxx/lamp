@@ -1,17 +1,21 @@
+import { useEffect } from "react";
+import { Center, Loader, useMantineColorScheme } from "@mantine/core";
 import { AuthScreen } from "../features/auth/AuthScreen";
 import { useSession } from "../features/auth/useSession";
-import { useTheme } from "../features/settings/useTheme";
-import { HomeScreen } from "./HomeScreen";
+import { Shell } from "./Shell";
 
-/** Porta de entrada: decide entre login e a tela principal. */
+/** Porta de entrada: decide entre login e o app, e aplica o tema escolhido no perfil. */
 export default function App() {
   const session = useSession();
   const { state } = session;
-  useTheme(state.status === "signed-in" ? state.user.theme : null);
+  const { setColorScheme } = useMantineColorScheme();
+  const theme = state.status === "signed-in" ? state.user.theme : null;
 
-  if (state.status === "loading") return <div className="app" />;
+  useEffect(() => {
+    if (theme) setColorScheme(theme === "system" ? "auto" : theme);
+  }, [theme, setColorScheme]);
+
+  if (state.status === "loading") return <Center h="100dvh"><Loader type="dots" /></Center>;
   if (state.status === "anonymous") return <AuthScreen onLogin={session.signedIn} />;
-  return (
-    <HomeScreen user={state.user} onTheme={session.setTheme} onLogout={session.logout} onLogoutEverywhere={session.logoutEverywhere} />
-  );
+  return <Shell user={state.user} onProfile={session.updateProfile} onLogout={session.logout} onLogoutEverywhere={session.logoutEverywhere} />;
 }

@@ -1,76 +1,107 @@
 import { Fragment } from "react";
+import { Badge, Group, Paper, Progress, Stack, Text, UnstyledButton } from "@mantine/core";
+import { IconCopy, IconStarFilled } from "@tabler/icons-react";
+import { motion } from "motion/react";
 import type { AgendaDay } from "../../entities/types";
-import { WEEKDAY_NAME, shortDate, today } from "../../shared/lib/dates";
+import { WEEKDAY_NAME, fromDay, shortDate, today } from "../../shared/lib/dates";
 import { dropClass, showLineAt } from "../../shared/dnd/DragGhost";
 import type { DragDrop } from "../../shared/dnd/useDragDrop";
 
 interface Props {
   days: AgendaDay[];
   colorOf: (categoryId: number | null) => string;
-  selected: string;
+  isDesktop: boolean;
   dnd: DragDrop;
   onPick: (date: string) => void;
   onCopy: (weekday: number) => void;
 }
 
-export function WeekView({ days, colorOf, selected, dnd, onPick, onCopy }: Props) {
+export function WeekView(props: Props) {
+  return props.isDesktop ? <WeekGrid {...props} /> : <WeekList {...props} />;
+}
+
+/** Celular: um cartão por dia, com progresso. Soltar um item arrastado num cartão move para aquele dia. */
+function WeekList({ days, colorOf, dnd, onPick, onCopy }: Props) {
+  return (
+    <Stack gap="sm">
+      {days.map((d, i) => {
+        const done = d.items.filter((x) => x.status === "done").length;
+        const total = d.items.length;
+        const isToday = d.date === today();
+        return (
+          <motion.div key={d.date} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
+            <Paper withBorder p="md" data-drop-day={d.date} className={dropClass(dnd.drag, d.date).trim()}
+              style={{ cursor: "pointer", borderColor: isToday ? "var(--mantine-color-amber-5)" : undefined }} onClick={() => onPick(d.date)}>
+              <Group justify="space-between" mb={8}>
+                <Group gap={8}>
+                  <Text fw={800}>{WEEKDAY_NAME[d.weekday]}</Text>
+                  <Text size="sm" c="dimmed">{shortDate(d.date)}</Text>
+                  {isToday && <Badge size="sm">hoje</Badge>}
+                  {d.items.some((x) => x.kind === "event") && <IconStarFilled size={14} color="var(--mantine-color-amber-6)" />}
+                </Group>
+                <Text size="sm" fw={700} c="dimmed">{done}/{total}</Text>
+              </Group>
+              <Progress value={total ? (done / total) * 100 : 0} size="sm" radius="xl" color="teal" mb={10} transitionDuration={600} />
+              <Group gap={5}>{d.items.map((x) => <span key={x.id} style={{ width: 9, height: 9, borderRadius: 9, background: colorOf(x.categoryId) }} />)}</Group>
+              {total > 0 && (
+                <UnstyledButton mt={10} onClick={(e) => { e.stopPropagation(); onCopy(d.weekday); }}>
+                  <Group gap={4}><IconCopy size={14} color="var(--mantine-color-amber-6)" /><Text size="xs" fw={700} c="amber.6">Copiar este dia</Text></Group>
+                </UnstyledButton>
+              )}
+            </Paper>
+          </motion.div>
+        );
+      })}
+    </Stack>
+  );
+}
+
+/** Computador: 7 colunas. Arraste cartões entre colunas (muda o dia) ou dentro da coluna (muda a ordem). */
+function WeekGrid({ days, colorOf, dnd, onPick, onCopy }: Props) {
   const { drag } = dnd;
   return (
-    <>
-      {/* celular: lista de dias (cada dia recebe itens arrastados) */}
-      <div className="weeklist">
-        {days.map((d) => {
-          const done = d.items.filter((i) => i.status === "done").length;
-          const total = d.items.length;
-          return (
-            <div key={d.date} data-drop-day={d.date} className={"wk" + (d.date === selected ? " sel" : "") + dropClass(drag, d.date)}
-              role="button" tabIndex={0} onClick={() => onPick(d.date)}>
-              <div className="wkh">
-                <b>{WEEKDAY_NAME[d.weekday]}</b>
-                <span>{shortDate(d.date)}{d.date === today() ? " · hoje" : ""}</span>
-                {d.items.some((i) => i.kind === "event") && <span className="star">★</span>}
-                <span className="wkc">{done}/{total}</span>
-              </div>
-              <div className="wkbar"><div style={{ width: total ? `${(done / total) * 100}%` : 0 }} /></div>
-              <div className="wkd">{d.items.map((i) => <i key={i.id} style={{ background: colorOf(i.categoryId) }} />)}</div>
-              {total > 0 && <button className="wkcopy" onClick={(e) => { e.stopPropagation(); onCopy(d.weekday); }}>Copiar este dia ›</button>}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* computador: 7 colunas, arrastar entre colunas e dentro delas */}
-      <div className="weekgrid">
-        {days.map((d) => {
-          let k = 0;
-          return (
-            <div key={d.date} data-drop-day={d.date} data-drop-list className={"dcol" + (d.date === today() ? " today" : "") + dropClass(drag, d.date)}>
-              <button className="dch" onClick={() => onPick(d.date)}><b>{WEEKDAY_NAME[d.weekday].slice(0, 3)}</b><span>{shortDate(d.date)}</span></button>
-              {d.items.map((i) => {
-                const dragging = drag?.item.id === i.id && drag.item.day === d.date;
-                const line = !dragging && showLineAt(drag, d.date, k++);
-                return (
-                  <Fragment key={i.id}>
-                    {line && <div className="dropline" />}
-                    <button data-drag-id={i.id}
-                      className={"dk" + (i.status === "done" ? " done" : "") + (i.kind === "event" ? " ev" : "") + (dragging ? " dragging" : "")}
-                      style={{ borderLeft: `4px solid ${colorOf(i.categoryId)}` }}
-                      onPointerDown={(e) => dnd.pressDown(e, { id: i.id, day: d.date, label: `${i.startTime} · ${i.title}`, color: colorOf(i.categoryId) }, e.pointerType === "mouse" ? "move" : "long-press")}
-                      onPointerMove={dnd.pressMove}
-                      onPointerUp={dnd.cancelPress}
-                      onClick={() => !dnd.justDropped() && onPick(d.date)}>
-                      <span className="t">{i.startTime}</span>
-                      <b>{i.kind === "event" && <span className="star">★ </span>}{i.title}</b>
-                      {i.status === "late" && <span className="chip late" style={{ alignSelf: "flex-start" }}>Atrasado</span>}
-                    </button>
-                  </Fragment>
-                );
-              })}
-              {showLineAt(drag, d.date, k) && <div className="dropline" />}
-            </div>
-          );
-        })}
-      </div>
-    </>
+    <div className="wgrid">
+      {days.map((d, ci) => {
+        let k = 0;
+        const isToday = d.date === today();
+        return (
+          <motion.div key={d.date} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: ci * 0.05 }}
+            data-drop-day={d.date} data-drop-list className={"wcol" + (isToday ? " today" : "") + dropClass(drag, d.date)}>
+            <Group justify="space-between" mb={10} wrap="nowrap">
+              <UnstyledButton onClick={() => onPick(d.date)}>
+                <Text size="xs" fw={800} c={isToday ? "amber.6" : "dimmed"} tt="uppercase">{WEEKDAY_NAME[d.weekday].slice(0, 3)}</Text>
+                <Text fw={800} fz={22} lh={1.1}>{fromDay(d.date).getDate()}</Text>
+              </UnstyledButton>
+              {d.items.length > 0 && (
+                <UnstyledButton onClick={() => onCopy(d.weekday)} title="Copiar este dia"><IconCopy size={15} color="var(--mantine-color-dimmed)" /></UnstyledButton>
+              )}
+            </Group>
+            {d.items.map((x) => {
+              const dragging = drag?.item.id === x.id && drag.item.day === d.date;
+              const line = !dragging && showLineAt(drag, d.date, k++);
+              const color = colorOf(x.categoryId);
+              return (
+                <Fragment key={x.id}>
+                  {line && <div className="dropline" />}
+                  <motion.button layout data-drag-id={x.id} className={"wcard" + (x.status === "done" ? " done" : "") + (dragging ? " dragging" : "")}
+                    style={{ borderLeftColor: color }}
+                    onPointerDown={(e) => dnd.pressDown(e, { id: x.id, day: d.date, label: `${x.startTime} · ${x.title}`, color }, e.pointerType === "mouse" ? "move" : "long-press")}
+                    onPointerMove={dnd.pressMove} onPointerUp={dnd.cancelPress}
+                    onClick={() => !dnd.justDropped() && onPick(d.date)}>
+                    <Text size="xs" c="dimmed" fw={700}>{x.startTime}</Text>
+                    <Text size="sm" fw={700} lh={1.25}>
+                      {x.kind === "event" && <IconStarFilled size={11} color="var(--mantine-color-amber-6)" style={{ marginRight: 3 }} />}
+                      {x.title}
+                    </Text>
+                    {x.status === "late" && <Badge size="xs" color="red" variant="light" mt={4}>Atrasado</Badge>}
+                  </motion.button>
+                </Fragment>
+              );
+            })}
+            {showLineAt(drag, d.date, k) && <div className="dropline" />}
+          </motion.div>
+        );
+      })}
+    </div>
   );
 }

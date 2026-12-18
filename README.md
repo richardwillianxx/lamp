@@ -6,7 +6,7 @@ Agenda pessoal de rotina e eventos: dia, semana e mês. Funciona no celular e no
 
 ## O que já funciona
 
-- Login com e-mail e senha (sessão de 30 dias).
+- Login com e-mail e PIN de 6 números (sessão de 30 dias; bloqueio de 15 min após 5 erros).
 - **Dia**: linha do tempo com destaque de "agora".
   - Deslize → para marcar **feito**, ← para **atrasado**.
   - Toque numa atividade para editar.
@@ -18,7 +18,9 @@ Agenda pessoal de rotina e eventos: dia, semana e mês. Funciona no celular e no
 - Tema claro, escuro ou automático.
 
 - **Arrastar**: segure e arraste para mudar a ordem do dia ou soltar em outro dia (Dia, Semana no computador e eventos no Mês).
-- Trocar senha e sair de todos os aparelhos.
+- Perfil com estatísticas, troca de PIN, edição do nome e sair de todos os aparelhos.
+- Categorias personalizadas (nome, ícone e cor).
+- Interface com Mantine, animações (motion) e ícones Tabler; sem alertas do navegador.
 
 Arquitetura, segurança e escalabilidade: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
